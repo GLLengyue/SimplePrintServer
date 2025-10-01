@@ -842,6 +842,18 @@ body {
     border-color: var(--gray-300);
 }
 
+.btn-danger {
+    background: var(--error-color);
+    color: white;
+    box-shadow: var(--shadow-sm);
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+}
+
 .btn-sm {
     padding: var(--spacing-2) var(--spacing-4);
     font-size: var(--font-size-sm);
@@ -1235,6 +1247,88 @@ body {
         margin: var(--spacing-4);
         width: calc(100% - 2rem);
     }
+}
+
+/* 清理功能样式 */
+.nav-action {
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.nav-action:hover {
+    background: var(--gray-100);
+    color: var(--primary-color);
+}
+
+.cleanup-warning {
+    display: flex;
+    gap: var(--spacing-4);
+    align-items: flex-start;
+}
+
+.warning-icon {
+    color: var(--warning-color);
+    font-size: var(--font-size-xl);
+    margin-top: var(--spacing-1);
+}
+
+.warning-content h4 {
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    color: var(--gray-800);
+    margin-bottom: var(--spacing-3);
+}
+
+.warning-content p {
+    color: var(--gray-600);
+    margin-bottom: var(--spacing-3);
+    line-height: 1.5;
+}
+
+.warning-content ul {
+    margin: var(--spacing-3) 0;
+    padding-left: var(--spacing-5);
+}
+
+.warning-content li {
+    color: var(--gray-600);
+    margin-bottom: var(--spacing-1);
+}
+
+.warning-note {
+    color: var(--error-color) !important;
+    font-weight: 600;
+}
+
+/* 成功提示样式 */
+.success-toast {
+    position: fixed;
+    top: var(--spacing-6);
+    right: var(--spacing-6);
+    background: var(--success-color);
+    color: white;
+    padding: var(--spacing-4) var(--spacing-6);
+    border-radius: var(--border-radius-sm);
+    box-shadow: var(--shadow-lg);
+    z-index: 1001;
+    transform: translateX(100%);
+    opacity: 0;
+    transition: all var(--transition-normal);
+}
+
+.success-toast.show {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+.success-content {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+}
+
+.success-content i {
+    font-size: var(--font-size-lg);
 }
 
 /* Print Styles */

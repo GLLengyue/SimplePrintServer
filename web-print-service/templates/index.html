@@ -43,6 +43,14 @@
                         <div class="step-indicator">4</div>
                     </div>
                 </div>
+                
+                <div class="nav-section">
+                    <h4>系统管理</h4>
+                    <div class="nav-item nav-action" id="cleanupBtn">
+                        <i class="fas fa-trash-alt"></i>
+                        <span>清理文件</span>
+                    </div>
+                </div>
             </nav>
         </aside>
 
@@ -311,6 +319,43 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-primary" id="confirmError">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 清理确认模态框 -->
+    <div class="modal hidden" id="cleanupModal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-trash-alt"></i> 清理文件</h3>
+                <button class="modal-close" id="closeCleanupModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="cleanup-warning">
+                    <div class="warning-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="warning-content">
+                        <h4>确认清理所有文件？</h4>
+                        <p>此操作将删除服务器上所有已上传的文件，包括：</p>
+                        <ul>
+                            <li>所有上传的文档文件</li>
+                            <li>临时生成的预览文件</li>
+                            <li>缓存的打印文件</li>
+                        </ul>
+                        <p class="warning-note"><strong>注意：此操作不可撤销！</strong></p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="cancelCleanup">取消</button>
+                <button class="btn btn-danger" id="confirmCleanup">
+                    <i class="fas fa-trash-alt"></i>
+                    确认清理
+                </button>
             </div>
         </div>
     </div>

@@ -69,6 +69,13 @@ class PrintApp {
         this.errorMessage = document.getElementById('errorMessage');
         this.modalClose = document.getElementById('closeErrorModal');
         this.confirmError = document.getElementById('confirmError');
+        
+        // 清理功能元素
+        this.cleanupBtn = document.getElementById('cleanupBtn');
+        this.cleanupModal = document.getElementById('cleanupModal');
+        this.closeCleanupModal = document.getElementById('closeCleanupModal');
+        this.cancelCleanup = document.getElementById('cancelCleanup');
+        this.confirmCleanup = document.getElementById('confirmCleanup');
     }
     
     bindEvents() {
@@ -155,6 +162,32 @@ class PrintApp {
             this.errorModal.addEventListener('click', (e) => {
                 if (e.target === this.errorModal) {
                     this.hideError();
+                }
+            });
+        }
+        
+        // 清理功能事件
+        if (this.cleanupBtn) {
+            this.cleanupBtn.addEventListener('click', this.showCleanupModal.bind(this));
+        }
+        
+        if (this.closeCleanupModal) {
+            this.closeCleanupModal.addEventListener('click', this.hideCleanupModal.bind(this));
+        }
+        
+        if (this.cancelCleanup) {
+            this.cancelCleanup.addEventListener('click', this.hideCleanupModal.bind(this));
+        }
+        
+        if (this.confirmCleanup) {
+            this.confirmCleanup.addEventListener('click', this.performCleanup.bind(this));
+        }
+        
+        // 清理模态框背景点击关闭
+        if (this.cleanupModal) {
+            this.cleanupModal.addEventListener('click', (e) => {
+                if (e.target === this.cleanupModal) {
+                    this.hideCleanupModal();
                 }
             });
         }
@@ -816,6 +849,93 @@ class PrintApp {
         if (this.errorModal) {
             this.errorModal.classList.add('hidden');
         }
+    }
+    
+    // 清理功能
+    showCleanupModal() {
+        if (this.cleanupModal) {
+            this.cleanupModal.classList.remove('hidden');
+        }
+    }
+    
+    hideCleanupModal() {
+        if (this.cleanupModal) {
+            this.cleanupModal.classList.add('hidden');
+        }
+    }
+    
+    async performCleanup() {
+        try {
+            // 禁用确认按钮，防止重复点击
+            if (this.confirmCleanup) {
+                this.confirmCleanup.disabled = true;
+                this.confirmCleanup.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 清理中...';
+            }
+            
+            const response = await fetch('/api/cleanup', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok && result.success) {
+                // 清理成功
+                this.hideCleanupModal();
+                
+                // 显示成功消息
+                this.showSuccessMessage('文件清理完成！所有上传的文件已被删除。');
+                
+                // 如果当前不在第一步，重置到上传步骤
+                if (this.currentStep > 1) {
+                    this.resetToUpload();
+                }
+            } else {
+                throw new Error(result.message || '清理失败');
+            }
+        } catch (error) {
+            console.error('清理文件时出错:', error);
+            this.showError('清理文件失败: ' + error.message);
+        } finally {
+            // 恢复按钮状态
+            if (this.confirmCleanup) {
+                this.confirmCleanup.disabled = false;
+                this.confirmCleanup.innerHTML = '<i class="fas fa-trash-alt"></i> 确认清理';
+            }
+            this.hideCleanupModal();
+        }
+    }
+    
+    showSuccessMessage(message) {
+        // 创建成功提示元素
+        const successDiv = document.createElement('div');
+        successDiv.className = 'success-toast';
+        successDiv.innerHTML = `
+            <div class="success-content">
+                <i class="fas fa-check-circle"></i>
+                <span>${message}</span>
+            </div>
+        `;
+        
+        // 添加到页面
+        document.body.appendChild(successDiv);
+        
+        // 显示动画
+        setTimeout(() => {
+            successDiv.classList.add('show');
+        }, 100);
+        
+        // 3秒后自动移除
+        setTimeout(() => {
+            successDiv.classList.remove('show');
+            setTimeout(() => {
+                if (successDiv.parentNode) {
+                    successDiv.parentNode.removeChild(successDiv);
+                }
+            }, 300);
+        }, 3000);
     }
     
     // 工具函数
