@@ -3,191 +3,314 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Web打印服务</title>
+    <title>智能打印服务</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="container">
-        <!-- 头部 -->
-        <header class="header">
-            <h1><i class="fas fa-print"></i> Web打印服务</h1>
-            <p>支持PDF、图片、文本等多种格式</p>
-        </header>
-
-        <!-- 主要内容区域 -->
-        <main class="main-content">
-            <!-- 步骤指示器 -->
-            <div class="steps">
-                <div class="step active" id="step-1">
-                    <div class="step-number">1</div>
-                    <div class="step-text">上传文件</div>
-                </div>
-                <div class="step" id="step-2">
-                    <div class="step-number">2</div>
-                    <div class="step-text">预览文档</div>
-                </div>
-                <div class="step" id="step-3">
-                    <div class="step-number">3</div>
-                    <div class="step-text">打印设置</div>
-                </div>
-                <div class="step" id="step-4">
-                    <div class="step-number">4</div>
-                    <div class="step-text">开始打印</div>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-print"></i>
+                    <span>智能打印</span>
                 </div>
             </div>
-
-            <!-- 文件上传区域 -->
-            <div class="upload-section" id="upload-section">
-                <div class="upload-area" id="upload-area">
-                    <div class="upload-icon">
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <h4>打印流程</h4>
+                    <div class="nav-item active" data-step="upload">
                         <i class="fas fa-cloud-upload-alt"></i>
+                        <span>上传文件</span>
+                        <div class="step-indicator">1</div>
                     </div>
-                    <div class="upload-text">
-                        <h3>拖拽文件到这里</h3>
-                        <p>或者 <span class="upload-link">点击选择文件</span></p>
-                        <small>支持PDF、图片(JPG/PNG/GIF/TIFF/BMP)、文本(TXT/RTF)、PostScript(PS/EPS)格式，最大50MB</small>
+                    <div class="nav-item" data-step="preview">
+                        <i class="fas fa-eye"></i>
+                        <span>预览文件</span>
+                        <div class="step-indicator">2</div>
                     </div>
-                    <input type="file" id="file-input" accept=".pdf,.jpg,.jpeg,.png,.gif,.tiff,.tif,.bmp,.txt,.rtf,.ps,.eps" hidden>
+                    <div class="nav-item" data-step="settings">
+                        <i class="fas fa-cog"></i>
+                        <span>打印设置</span>
+                        <div class="step-indicator">3</div>
+                    </div>
+                    <div class="nav-item" data-step="print">
+                        <i class="fas fa-clock"></i>
+                        <span>打印状态</span>
+                        <div class="step-indicator">4</div>
+                    </div>
                 </div>
-                
-                <!-- 上传进度 -->
-                <div class="upload-progress" id="upload-progress" style="display: none;">
-                    <div class="progress-bar">
-                        <div class="progress-fill" id="progress-fill"></div>
-                    </div>
-                    <div class="progress-text" id="progress-text">上传中...</div>
-                </div>
-            </div>
+            </nav>
+        </aside>
 
-            <!-- 文件信息和预览区域 -->
-            <div class="preview-section" id="preview-section" style="display: none;">
-                <div class="file-info">
-                    <div class="file-details">
-                        <i class="fas fa-file" id="file-icon"></i>
-                        <div>
-                            <div class="file-name" id="file-name"></div>
-                            <div class="file-size" id="file-size"></div>
-                            <div class="file-type" id="file-type"></div>
-                        </div>
-                    </div>
-                    <button class="btn btn-secondary" id="change-file-btn">
-                        <i class="fas fa-exchange-alt"></i> 更换文件
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <header class="top-bar">
+                <div class="page-title">
+                    <h1>文档打印服务</h1>
+                    <p>轻松上传、预览和打印您的文档</p>
+                </div>
+                <div class="top-actions">
+                    <button class="btn btn-outline" id="helpBtn">
+                        <i class="fas fa-question-circle"></i>
+                        帮助
                     </button>
                 </div>
+            </header>
 
-                <!-- 文件预览 -->
-                <div class="file-preview" id="file-preview">
-                    <!-- PDF预览 -->
-                    <iframe id="pdf-viewer" src="" width="100%" height="500px" style="border: 1px solid #ddd; border-radius: 8px; display: none;"></iframe>
-                    
-                    <!-- 图片预览 -->
-                    <div id="image-preview" style="display: none; text-align: center;">
-                        <img id="image-viewer" src="" style="max-width: 100%; max-height: 500px; border: 1px solid #ddd; border-radius: 8px;">
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 上传步骤 -->
+                <section class="step-content active" id="uploadStep">
+                    <div class="step-card">
+                        <div class="card-header">
+                            <h2><i class="fas fa-cloud-upload-alt"></i> 上传文件</h2>
+                            <p>支持 PDF、图片、文本等多种格式</p>
+                        </div>
+                        
+                        <div class="upload-zone" id="uploadArea">
+                            <div class="upload-content">
+                                <div class="upload-icon">
+                                    <i class="fas fa-cloud-upload-alt"></i>
+                                </div>
+                                <h3>拖拽文件到此处</h3>
+                                <p>或者 <span class="upload-link" id="fileSelectBtn">点击选择文件</span></p>
+                                <div class="supported-formats">
+                                    <span class="format-tag">PDF</span>
+                                    <span class="format-tag">JPG</span>
+                                    <span class="format-tag">PNG</span>
+                                    <span class="format-tag">TXT</span>
+                                    <span class="format-tag">DOC</span>
+                                </div>
+                            </div>
+                            
+                            <div class="upload-progress hidden" id="uploadProgress">
+                                <div class="progress-info">
+                                    <span class="progress-text">上传中...</span>
+                                    <span class="progress-percent">0%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressFill"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.txt,.doc,.docx" hidden>
                     </div>
-                    
-                    <!-- 文本预览 -->
-                    <div id="text-preview" style="display: none;">
-                        <pre id="text-viewer" style="background: #f5f5f5; padding: 20px; border-radius: 8px; max-height: 500px; overflow-y: auto; white-space: pre-wrap; font-family: 'Courier New', monospace;"></pre>
-                    </div>
-                    
-                    <!-- 不支持预览的文件类型 -->
-                    <div id="no-preview" style="display: none; text-align: center; padding: 50px;">
-                        <i class="fas fa-file-alt" style="font-size: 48px; color: #ccc; margin-bottom: 20px;"></i>
-                        <p>此文件类型不支持预览，但可以直接打印</p>
-                    </div>
-                </div>
-            </div>
+                </section>
 
-            <!-- 打印设置区域 -->
-            <div class="print-settings" id="print-settings" style="display: none;">
-                <h3><i class="fas fa-cog"></i> 打印设置</h3>
-                
-                <div class="settings-grid">
-                    <!-- 打印机选择 -->
-                    <div class="setting-item">
-                        <label for="printer-select">打印机</label>
-                        <select id="printer-select">
-                            <option value="">正在加载...</option>
-                        </select>
-                    </div>
-
-                    <!-- 纸张大小 -->
-                    <div class="setting-item">
-                        <label for="paper-size">纸张大小</label>
-                        <select id="paper-size">
-                            <option value="A4" selected>A4</option>
-                            <option value="A3">A3</option>
-                            <option value="Letter">Letter</option>
-                        </select>
-                    </div>
-
-                    <!-- 打印份数 -->
-                    <div class="setting-item">
-                        <label for="copies">份数</label>
-                        <div class="number-input">
-                            <button type="button" id="copies-minus">-</button>
-                            <input type="number" id="copies" value="1" min="1" max="5">
-                            <button type="button" id="copies-plus">+</button>
+                <!-- 预览步骤 -->
+                <section class="step-content" id="previewStep">
+                    <div class="step-card">
+                        <div class="card-header">
+                            <h2><i class="fas fa-eye"></i> 文件预览</h2>
+                            <p>确认文件内容无误后继续</p>
+                        </div>
+                        
+                        <div class="file-info-card" id="fileInfoCard">
+                            <div class="file-details">
+                                <div class="file-icon">
+                                    <i class="fas fa-file-pdf"></i>
+                                </div>
+                                <div class="file-meta">
+                                    <h4 class="file-name" id="fileName">文件名.pdf</h4>
+                                    <p class="file-size" id="fileSize">2.5 MB</p>
+                                    <div class="file-tags">
+                                        <span class="tag tag-pdf">PDF</span>
+                                        <span class="tag tag-pages">5页</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="file-actions">
+                                <button class="btn btn-outline btn-sm" id="reuploadBtn">
+                                    <i class="fas fa-redo"></i>
+                                    重新上传
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="preview-container" id="previewContainer">
+                            <!-- 预览内容将在这里动态加载 -->
+                        </div>
+                        
+                        <div class="step-actions">
+                            <button class="btn btn-primary btn-lg" id="continueToSettings">
+                                <i class="fas fa-arrow-right"></i>
+                                继续设置
+                            </button>
                         </div>
                     </div>
+                </section>
 
-                    <!-- 双面打印 -->
-                    <div class="setting-item">
-                        <label for="duplex">双面打印</label>
-                        <div class="toggle-switch">
-                            <input type="checkbox" id="duplex">
-                            <label for="duplex" class="toggle-label"></label>
+                <!-- 设置步骤 -->
+                <section class="step-content" id="settingsStep">
+                    <div class="step-card">
+                        <div class="card-header">
+                            <h2><i class="fas fa-cog"></i> 打印设置</h2>
+                            <p>配置您的打印参数</p>
+                        </div>
+                        
+                        <div class="settings-container">
+                            <!-- 基础设置 -->
+                            <div class="settings-group">
+                                <h3><i class="fas fa-print"></i> 基础设置</h3>
+                                <div class="settings-grid">
+                                    <div class="setting-field">
+                                        <label for="printerSelect">选择打印机</label>
+                                        <div class="select-wrapper">
+                                            <select id="printerSelect">
+                                                <option value="">正在加载打印机...</option>
+                                            </select>
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="setting-field">
+                                        <label for="paperSize">纸张大小</label>
+                                        <div class="select-wrapper">
+                                            <select id="paperSize">
+                                                <option value="A4">A4 (210×297mm)</option>
+                                                <option value="A3">A3 (297×420mm)</option>
+                                                <option value="Letter">Letter (216×279mm)</option>
+                                                <option value="Legal">Legal (216×356mm)</option>
+                                            </select>
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="setting-field">
+                                        <label for="copies">打印份数</label>
+                                        <div class="number-control">
+                                            <button type="button" class="number-btn" id="copiesDecrease">
+                                                <i class="fas fa-minus"></i>
+                                            </button>
+                                            <input type="number" id="copies" value="1" min="1" max="99">
+                                            <button type="button" class="number-btn" id="copiesIncrease">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="setting-field">
+                                        <label>双面打印</label>
+                                        <div class="toggle-control">
+                                            <input type="checkbox" id="duplexPrint" class="toggle-input">
+                                            <label for="duplexPrint" class="toggle-label">
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                            <span class="toggle-text">启用双面打印</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 页面范围设置 -->
+                            <div class="settings-group" id="pageRangeGroup">
+                                <h3><i class="fas fa-file-alt"></i> 页面范围</h3>
+                                <div class="page-range-options">
+                                    <div class="radio-group">
+                                        <label class="radio-option">
+                                            <input type="radio" name="pageRange" value="all" checked>
+                                            <span class="radio-indicator"></span>
+                                            <span class="radio-text">打印全部页面</span>
+                                        </label>
+                                        <label class="radio-option">
+                                            <input type="radio" name="pageRange" value="range">
+                                            <span class="radio-indicator"></span>
+                                            <span class="radio-text">指定页面范围</span>
+                                        </label>
+                                    </div>
+                                    
+                                    <div class="page-range-inputs hidden" id="pageRangeInputs">
+                                        <div class="range-input-group">
+                                            <div class="input-field">
+                                                <label>起始页</label>
+                                                <input type="number" id="pageStart" min="1" placeholder="1">
+                                            </div>
+                                            <div class="range-divider">
+                                                <i class="fas fa-arrow-right"></i>
+                                            </div>
+                                            <div class="input-field">
+                                                <label>结束页</label>
+                                                <input type="number" id="pageEnd" min="1" placeholder="10">
+                                            </div>
+                                        </div>
+                                        <div class="range-hint">
+                                            <i class="fas fa-info-circle"></i>
+                                            <span>请输入有效的页面范围，例如：1-5 表示打印第1到第5页</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="step-actions">
+                            <button class="btn btn-outline" id="backToPreview">
+                                <i class="fas fa-arrow-left"></i>
+                                返回预览
+                            </button>
+                            <button class="btn btn-primary btn-lg" id="startPrint">
+                                <i class="fas fa-print"></i>
+                                开始打印
+                            </button>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <!-- 打印按钮 -->
-                <div class="print-actions">
-                    <button class="btn btn-primary btn-large" id="print-btn">
-                        <i class="fas fa-print"></i> 开始打印
-                    </button>
-                </div>
-            </div>
-
-            <!-- 打印状态区域 -->
-            <div class="print-status" id="print-status" style="display: none;">
-                <div class="status-content">
-                    <div class="status-icon" id="status-icon">
-                        <i class="fas fa-spinner fa-spin"></i>
+                <!-- 打印状态步骤 -->
+                <section class="step-content" id="printStep">
+                    <div class="step-card">
+                        <div class="card-header">
+                            <h2><i class="fas fa-clock"></i> 打印状态</h2>
+                            <p>正在处理您的打印任务</p>
+                        </div>
+                        
+                        <div class="print-status-container">
+                            <div class="status-content" id="statusContent">
+                                <!-- 打印状态将在这里动态显示 -->
+                                <div class="status-display">
+                                    <div class="status-icon processing">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                    </div>
+                                    <div class="status-info">
+                                        <h3 class="status-title">准备打印</h3>
+                                        <p class="status-message">正在初始化打印任务...</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="status-actions">
+                                <button class="btn btn-outline" id="printAnother" style="display: none;">
+                                    <i class="fas fa-plus"></i>
+                                    打印其他文件
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                    <div class="status-text">
-                        <h3 id="status-title">正在打印...</h3>
-                        <p id="status-message">请稍候，文档正在处理中</p>
-                    </div>
-                </div>
-                
-                <div class="status-actions">
-                    <button class="btn btn-secondary" id="new-print-btn" style="display: none;">
-                        <i class="fas fa-plus"></i> 打印新文档
-                    </button>
-                </div>
+                </section>
             </div>
         </main>
-
-        <!-- 底部信息 -->
-        <footer class="footer">
-            <p>扫描二维码访问: <a href="/qr" target="_blank">生成二维码</a></p>
-        </footer>
     </div>
 
     <!-- 错误提示模态框 -->
-    <div class="modal" id="error-modal" style="display: none;">
+    <div class="modal hidden" id="errorModal">
+        <div class="modal-overlay"></div>
         <div class="modal-content">
             <div class="modal-header">
                 <h3><i class="fas fa-exclamation-triangle"></i> 错误提示</h3>
-                <button class="modal-close" id="modal-close">&times;</button>
+                <button class="modal-close" id="closeErrorModal">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
             <div class="modal-body">
-                <p id="error-message"></p>
+                <p id="errorMessage">发生了未知错误</p>
             </div>
             <div class="modal-footer">
-                <button class="btn btn-primary" id="error-ok-btn">确定</button>
+                <button class="btn btn-primary" id="confirmError">确定</button>
             </div>
         </div>
     </div>

@@ -202,9 +202,9 @@ def get_printers():
     """获取可用打印机列表"""
     try:
         printers = printer_manager.get_printers()
-        return jsonify({'printers': printers})
+        return jsonify({'success': True, 'printers': printers})
     except Exception as e:
-        return jsonify({'error': f'获取打印机失败: {str(e)}'}), 500
+        return jsonify({'success': False, 'error': f'获取打印机失败: {str(e)}'}), 500
 
 @app.route('/api/print', methods=['POST'])
 def print_file():
@@ -241,6 +241,10 @@ def print_file():
         'paper_size': data.get('paper_size', 'A4'),
         'printer': data.get('printer', None)
     }
+    
+    # 添加页面范围设置（如果提供）
+    if 'page_ranges' in data:
+        print_settings['page_ranges'] = data['page_ranges']
     
     try:
         job_id = printer_manager.print_file(file_path, print_settings)

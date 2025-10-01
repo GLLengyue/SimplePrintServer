@@ -24,14 +24,26 @@ class PrinterManager:
         try:
             printers = self.conn.getPrinters()
             printer_list = []
+            default_printer = None
+            
+            # 获取默认打印机
+            try:
+                default_printer = self.conn.getDefault()
+            except:
+                pass
             
             for name, info in printers.items():
                 printer_list.append({
                     'name': name,
                     'description': info.get('printer-info', name),
                     'state': info.get('printer-state-message', 'Unknown'),
-                    'location': info.get('printer-location', '')
+                    'location': info.get('printer-location', ''),
+                    'is_default': name == default_printer
                 })
+            
+            # 如果没有默认打印机，将第一个设为默认
+            if not default_printer and printer_list:
+                printer_list[0]['is_default'] = True
             
             return printer_list
         except Exception as e:
@@ -101,6 +113,11 @@ class PrinterManager:
         }
         if paper_size in paper_mapping:
             options['media'] = paper_mapping[paper_size]
+        
+        # 页面范围（仅对PDF文件）
+        page_ranges = settings.get('page_ranges')
+        if page_ranges:
+            options['page-ranges'] = page_ranges
         
         # 其他常用选项
         options['fit-to-page'] = 'true'  # 适应页面

@@ -4,106 +4,229 @@ class PrintApp {
         this.currentFileId = null;
         this.currentJobId = null;
         this.statusCheckInterval = null;
+        this.currentStep = 1;
         
         this.initializeElements();
         this.bindEvents();
         this.loadPrinters();
+        this.updateNavigation();
     }
     
     initializeElements() {
-        // 获取DOM元素
-        this.uploadArea = document.getElementById('upload-area');
-        this.fileInput = document.getElementById('file-input');
-        this.uploadProgress = document.getElementById('upload-progress');
-        this.progressFill = document.getElementById('progress-fill');
-        this.progressText = document.getElementById('progress-text');
+        // 导航元素
+        this.navItems = document.querySelectorAll('.nav-item');
+        this.stepContents = document.querySelectorAll('.step-content');
         
-        this.previewSection = document.getElementById('preview-section');
-        this.fileName = document.getElementById('file-name');
-        this.fileSize = document.getElementById('file-size');
-        this.fileType = document.getElementById('file-type');
-        this.fileIcon = document.getElementById('file-icon');
+        // 上传相关元素
+        this.uploadZone = document.getElementById('uploadArea');
+        this.fileInput = document.getElementById('fileInput');
+        this.uploadProgress = document.querySelector('.upload-progress');
+        this.progressFill = document.querySelector('.progress-fill');
+        this.progressText = document.querySelector('.progress-text');
+        this.progressPercent = document.querySelector('.progress-percent');
+        
+        // 文件信息元素
+        this.fileInfoCard = document.getElementById('fileInfoCard');
+        this.fileName = document.getElementById('fileName');
+        this.fileSize = document.getElementById('fileSize');
+        this.fileIcon = document.querySelector('.file-icon');
+        this.fileTags = document.querySelector('.file-tags');
         
         // 预览元素
-        this.pdfViewer = document.getElementById('pdf-viewer');
-        this.imagePreview = document.getElementById('image-preview');
-        this.imageViewer = document.getElementById('image-viewer');
-        this.textPreview = document.getElementById('text-preview');
-        this.textViewer = document.getElementById('text-viewer');
-        this.noPreview = document.getElementById('no-preview');
+        this.previewContainer = document.getElementById('previewContainer');
         
-        this.changeFileBtn = document.getElementById('change-file-btn');
+        // 设置元素
+        this.printerSelect = document.getElementById('printerSelect');
+        this.paperSize = document.getElementById('paperSize');
+        this.copiesInput = document.getElementById('copies');
+        this.copiesPlus = document.getElementById('copiesIncrease');
+        this.copiesMinus = document.getElementById('copiesDecrease');
+        this.duplexToggle = document.getElementById('duplexPrint');
         
-        this.printSettings = document.getElementById('print-settings');
-        this.printerSelect = document.getElementById('printer-select');
-        this.paperSize = document.getElementById('paper-size');
-        this.copies = document.getElementById('copies');
-        this.copiesPlus = document.getElementById('copies-plus');
-        this.copiesMinus = document.getElementById('copies-minus');
-        this.duplex = document.getElementById('duplex');
-        this.printBtn = document.getElementById('print-btn');
+        // 页面范围设置
+        this.pageRangeOptions = document.getElementById('pageRangeGroup');
+        this.pageRangeRadios = document.querySelectorAll('input[name="pageRange"]');
+        this.pageRangeInputs = document.getElementById('pageRangeInputs');
+        this.pageStart = document.getElementById('pageStart');
+        this.pageEnd = document.getElementById('pageEnd');
         
-        this.printStatus = document.getElementById('print-status');
-        this.statusIcon = document.getElementById('status-icon');
-        this.statusTitle = document.getElementById('status-title');
-        this.statusMessage = document.getElementById('status-message');
-        this.newPrintBtn = document.getElementById('new-print-btn');
+        // 按钮元素
+        this.helpBtn = document.getElementById('helpBtn');
+        this.reuploadBtn = document.getElementById('reuploadBtn');
+        this.continueBtn = document.getElementById('continueToSettings');
+        this.backBtn = document.getElementById('backToPreview');
+        this.printBtn = document.getElementById('startPrint');
+        this.newFileBtn = document.getElementById('printAnother');
         
-        this.errorModal = document.getElementById('error-modal');
-        this.errorMessage = document.getElementById('error-message');
-        this.modalClose = document.getElementById('modal-close');
-        this.errorOkBtn = document.getElementById('error-ok-btn');
+        // 状态元素
+        this.statusContainer = document.getElementById('statusContent');
+        this.statusIcon = document.querySelector('.status-icon');
+        this.statusTitle = document.querySelector('.status-title');
+        this.statusMessage = document.querySelector('.status-message');
         
-        // 步骤元素
-        this.steps = {
-            1: document.getElementById('step-1'),
-            2: document.getElementById('step-2'),
-            3: document.getElementById('step-3'),
-            4: document.getElementById('step-4')
-        };
+        // 模态框元素
+        this.errorModal = document.getElementById('errorModal');
+        this.errorMessage = document.getElementById('errorMessage');
+        this.modalClose = document.getElementById('closeErrorModal');
+        this.confirmError = document.getElementById('confirmError');
     }
     
     bindEvents() {
-        // 文件上传事件
-        this.uploadArea.addEventListener('click', () => this.fileInput.click());
-        this.uploadArea.addEventListener('dragover', this.handleDragOver.bind(this));
-        this.uploadArea.addEventListener('dragleave', this.handleDragLeave.bind(this));
-        this.uploadArea.addEventListener('drop', this.handleDrop.bind(this));
-        this.fileInput.addEventListener('change', this.handleFileSelect.bind(this));
+        // 导航事件
+        this.navItems.forEach((item, index) => {
+            item.addEventListener('click', () => {
+                if (index + 1 <= this.currentStep) {
+                    this.goToStep(index + 1);
+                }
+            });
+        });
         
-        // 更换文件
-        this.changeFileBtn.addEventListener('click', this.resetToUpload.bind(this));
+        // 上传区域事件
+        if (this.uploadZone) {
+            this.uploadZone.addEventListener('click', () => this.fileInput.click());
+            this.uploadZone.addEventListener('dragover', this.handleDragOver.bind(this));
+            this.uploadZone.addEventListener('dragleave', this.handleDragLeave.bind(this));
+            this.uploadZone.addEventListener('drop', this.handleDrop.bind(this));
+        }
         
-        // 打印设置
-        this.copiesPlus.addEventListener('click', this.increaseCopies.bind(this));
-        this.copiesMinus.addEventListener('click', this.decreaseCopies.bind(this));
-        this.printBtn.addEventListener('click', this.startPrint.bind(this));
+        if (this.fileInput) {
+            this.fileInput.addEventListener('change', this.handleFileSelect.bind(this));
+        }
         
-        // 新打印任务
-        this.newPrintBtn.addEventListener('click', this.resetToUpload.bind(this));
+        // 按钮事件
+        if (this.helpBtn) {
+            this.helpBtn.addEventListener('click', () => {
+                alert('这是一个智能打印服务系统。您可以上传文档、预览内容、设置打印参数并开始打印。');
+            });
+        }
         
-        // 模态框
-        this.modalClose.addEventListener('click', this.hideError.bind(this));
-        this.errorOkBtn.addEventListener('click', this.hideError.bind(this));
-        this.errorModal.addEventListener('click', (e) => {
-            if (e.target === this.errorModal) this.hideError();
+        if (this.reuploadBtn) {
+            this.reuploadBtn.addEventListener('click', () => {
+                this.resetToUpload();
+            });
+        }
+        
+        if (this.continueBtn) {
+            this.continueBtn.addEventListener('click', () => {
+                this.nextStep();
+            });
+        }
+        
+        if (this.backBtn) {
+            this.backBtn.addEventListener('click', () => {
+                this.prevStep();
+            });
+        }
+        
+        // 数字输入控制
+        if (this.copiesPlus) {
+            this.copiesPlus.addEventListener('click', this.increaseCopies.bind(this));
+        }
+        if (this.copiesMinus) {
+            this.copiesMinus.addEventListener('click', this.decreaseCopies.bind(this));
+        }
+        
+        // 页面范围选择
+        this.pageRangeRadios.forEach(radio => {
+            radio.addEventListener('change', this.handlePageRangeTypeChange.bind(this));
+        });
+        
+        // 打印按钮
+        if (this.printBtn) {
+            this.printBtn.addEventListener('click', this.startPrint.bind(this));
+        }
+        
+        // 新文件按钮
+        if (this.newFileBtn) {
+            this.newFileBtn.addEventListener('click', this.resetToUpload.bind(this));
+        }
+        
+        // 模态框关闭
+        if (this.modalClose) {
+            this.modalClose.addEventListener('click', this.hideError.bind(this));
+        }
+        
+        if (this.confirmError) {
+            this.confirmError.addEventListener('click', this.hideError.bind(this));
+        }
+        
+        // 模态框背景点击关闭
+        if (this.errorModal) {
+            this.errorModal.addEventListener('click', (e) => {
+                if (e.target === this.errorModal) {
+                    this.hideError();
+                }
+            });
+        }
+    }
+    
+    // 导航管理
+    updateNavigation() {
+        this.navItems.forEach((item, index) => {
+            const stepNum = index + 1;
+            const indicator = item.querySelector('.step-indicator');
+            
+            item.classList.remove('active');
+            
+            if (stepNum < this.currentStep) {
+                // 已完成的步骤
+                item.classList.add('completed');
+                if (indicator) indicator.textContent = '✓';
+            } else if (stepNum === this.currentStep) {
+                // 当前步骤
+                item.classList.add('active');
+                if (indicator) indicator.textContent = stepNum;
+            } else {
+                // 未来的步骤
+                item.classList.remove('completed');
+                if (indicator) indicator.textContent = stepNum;
+            }
+        });
+        
+        // 显示对应的内容
+        this.stepContents.forEach((content, index) => {
+            content.classList.remove('active');
+            if (index + 1 === this.currentStep) {
+                content.classList.add('active');
+            }
         });
     }
     
-    // 拖拽处理
+    goToStep(step) {
+        if (step >= 1 && step <= 4) {
+            this.currentStep = step;
+            this.updateNavigation();
+        }
+    }
+    
+    nextStep() {
+        if (this.currentStep < 4) {
+            this.currentStep++;
+            this.updateNavigation();
+        }
+    }
+    
+    prevStep() {
+        if (this.currentStep > 1) {
+            this.currentStep--;
+            this.updateNavigation();
+        }
+    }
+    
+    // 文件处理
     handleDragOver(e) {
         e.preventDefault();
-        this.uploadArea.classList.add('dragover');
+        this.uploadZone.classList.add('dragover');
     }
     
     handleDragLeave(e) {
         e.preventDefault();
-        this.uploadArea.classList.remove('dragover');
+        this.uploadZone.classList.remove('dragover');
     }
     
     handleDrop(e) {
         e.preventDefault();
-        this.uploadArea.classList.remove('dragover');
+        this.uploadZone.classList.remove('dragover');
         
         const files = e.dataTransfer.files;
         if (files.length > 0) {
@@ -112,37 +235,31 @@ class PrintApp {
     }
     
     handleFileSelect(e) {
-        const file = e.target.files[0];
-        if (file) {
-            this.handleFile(file);
+        const files = e.target.files;
+        if (files.length > 0) {
+            this.handleFile(files[0]);
         }
     }
     
     handleFile(file) {
-        // 支持的文件类型
-        const supportedTypes = [
+        // 验证文件类型
+        const allowedTypes = [
             'application/pdf',
-            'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/tiff', 'image/bmp',
-            'text/plain', 'application/rtf',
-            'application/postscript'
+            'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/bmp',
+            'text/plain', 'text/html', 'text/css', 'text/javascript',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
         ];
         
-        // 检查文件类型
-        if (!supportedTypes.includes(file.type)) {
-            // 如果MIME类型检查失败，尝试通过文件扩展名检查
-            const fileName = file.name.toLowerCase();
-            const supportedExtensions = ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.tiff', '.tif', '.bmp', '.txt', '.rtf', '.ps', '.eps'];
-            const hasValidExtension = supportedExtensions.some(ext => fileName.endsWith(ext));
-            
-            if (!hasValidExtension) {
-                this.showError('不支持的文件格式，请上传PDF、图片、文本或PostScript文件');
-                return;
-            }
+        if (!allowedTypes.includes(file.type)) {
+            this.showError('不支持的文件类型。请选择PDF、图片、文本或Word文档。');
+            return;
         }
         
-        // 检查文件大小 (50MB)
-        if (file.size > 50 * 1024 * 1024) {
-            this.showError('文件大小不能超过50MB');
+        // 验证文件大小 (50MB)
+        const maxSize = 50 * 1024 * 1024;
+        if (file.size > maxSize) {
+            this.showError('文件大小不能超过50MB。');
             return;
         }
         
@@ -150,11 +267,10 @@ class PrintApp {
     }
     
     async uploadFile(file) {
+        this.showUploadProgress();
+        
         const formData = new FormData();
         formData.append('file', file);
-        
-        // 显示上传进度
-        this.showUploadProgress();
         
         try {
             const response = await fetch('/api/upload', {
@@ -162,202 +278,315 @@ class PrintApp {
                 body: formData
             });
             
+            if (!response.ok) {
+                throw new Error(`上传失败: ${response.status}`);
+            }
+            
             const result = await response.json();
             
             if (result.success) {
                 this.currentFileId = result.file_id;
-                this.showPreview(result);
-                this.updateStep(2);
-            } else {
-                this.showError(result.error || '上传失败');
                 this.hideUploadProgress();
+                this.showFileInfo(result);
+                this.showPreview(result);
+                this.nextStep(); // 自动进入预览步骤
+            } else {
+                throw new Error(result.error || '上传失败');
             }
         } catch (error) {
-            this.showError('网络错误，请重试');
             this.hideUploadProgress();
+            this.showError(error.message);
         }
     }
     
     showUploadProgress() {
-        this.uploadProgress.style.display = 'block';
-        this.progressFill.style.width = '0%';
-        this.progressText.textContent = '上传中...';
+        if (this.uploadProgress) {
+            this.uploadProgress.classList.remove('hidden');
+        }
         
         // 模拟进度
         let progress = 0;
         const interval = setInterval(() => {
-            progress += Math.random() * 30;
+            progress += Math.random() * 15;
             if (progress > 90) progress = 90;
-            this.progressFill.style.width = progress + '%';
+            
+            if (this.progressFill) {
+                this.progressFill.style.width = progress + '%';
+            }
+            if (this.progressPercent) {
+                this.progressPercent.textContent = Math.round(progress) + '%';
+            }
             
             if (progress >= 90) {
                 clearInterval(interval);
-                this.progressText.textContent = '处理中...';
             }
         }, 200);
     }
     
     hideUploadProgress() {
-        this.uploadProgress.style.display = 'none';
+        if (this.uploadProgress) {
+            this.uploadProgress.classList.add('hidden');
+        }
+        if (this.progressFill) {
+            this.progressFill.style.width = '100%';
+        }
+        if (this.progressPercent) {
+            this.progressPercent.textContent = '100%';
+        }
     }
     
-    showPreview(fileInfo) {
-        this.hideUploadProgress();
-        
-        // 显示文件信息
-        this.fileName.textContent = fileInfo.filename;
-        this.fileSize.textContent = this.formatFileSize(fileInfo.size);
-        
-        // 显示文件类型信息
-        if (fileInfo.file_type) {
-            this.fileType.textContent = fileInfo.file_type.name;
-            this.updateFileIcon(fileInfo.file_type.category);
+    showFileInfo(fileInfo) {
+        if (this.fileName) {
+            this.fileName.textContent = fileInfo.filename;
+        }
+        if (this.fileSize) {
+            this.fileSize.textContent = this.formatFileSize(fileInfo.size);
         }
         
-        // 根据文件类型显示相应的预览
-        this.showFilePreview(fileInfo);
+        // 获取文件类型信息，支持两种数据结构
+        const category = fileInfo.file_type?.category || fileInfo.category;
         
-        // 显示预览区域
-        this.previewSection.style.display = 'block';
-        this.previewSection.classList.add('fade-in');
+        // 更新文件图标
+        if (category) {
+            this.updateFileIcon(category);
+        }
         
-        // 显示打印设置
-        setTimeout(() => {
-            this.printSettings.style.display = 'block';
-            this.printSettings.classList.add('fade-in');
-            this.updateStep(3);
-        }, 500);
+        // 更新文件标签
+        this.updateFileTags(fileInfo);
+        
+        // 显示文件信息卡片
+        if (this.fileInfoCard) {
+            this.fileInfoCard.classList.remove('hidden');
+        }
     }
     
     updateFileIcon(category) {
-        // 重置图标类
-        this.fileIcon.className = 'fas';
+        if (!this.fileIcon) return;
         
-        // 根据文件类型设置图标
+        let iconClass = 'fas fa-file';
         switch (category) {
-            case 'document':
-                this.fileIcon.classList.add('fa-file-pdf');
+            case 'pdf':
+                iconClass = 'fas fa-file-pdf';
                 break;
             case 'image':
-                this.fileIcon.classList.add('fa-file-image');
+                iconClass = 'fas fa-file-image';
                 break;
             case 'text':
-                this.fileIcon.classList.add('fa-file-alt');
+                iconClass = 'fas fa-file-alt';
                 break;
-            case 'postscript':
-                this.fileIcon.classList.add('fa-file-code');
+            case 'document':
+                iconClass = 'fas fa-file-word';
                 break;
-            default:
-                this.fileIcon.classList.add('fa-file');
         }
+        
+        this.fileIcon.className = iconClass;
     }
     
-    showFilePreview(fileInfo) {
-        // 隐藏所有预览元素
-        this.pdfViewer.style.display = 'none';
-        this.imagePreview.style.display = 'none';
-        this.textPreview.style.display = 'none';
-        this.noPreview.style.display = 'none';
+    updateFileTags(fileInfo) {
+        if (!this.fileTags) return;
         
-        if (!fileInfo.file_type) {
-            this.noPreview.style.display = 'block';
+        this.fileTags.innerHTML = '';
+        
+        // 获取文件类型信息，支持两种数据结构
+        const category = fileInfo.file_type?.category || fileInfo.category;
+        
+        if (!category) {
+            console.warn('文件类型信息缺失:', fileInfo);
             return;
         }
         
-        const category = fileInfo.file_type.category;
-        const previewUrl = fileInfo.preview_url;
+        // 文件类型标签
+        const typeTag = document.createElement('span');
+        typeTag.className = `tag tag-${category}`;
+        typeTag.textContent = category.toUpperCase();
+        this.fileTags.appendChild(typeTag);
         
-        switch (category) {
-            case 'document': // PDF
-                this.pdfViewer.src = previewUrl;
-                this.pdfViewer.style.display = 'block';
-                break;
-                
-            case 'image':
-                this.imageViewer.src = previewUrl;
-                this.imagePreview.style.display = 'block';
-                break;
-                
-            case 'text':
-                // 对于文本文件，需要获取内容
-                this.loadTextPreview(previewUrl);
-                break;
-                
-            default:
-                this.noPreview.style.display = 'block';
+        // 页数标签（仅PDF）
+        const pages = fileInfo.pages || fileInfo.file_type?.pages;
+        if (category === 'document' && pages) {
+            const pagesTag = document.createElement('span');
+            pagesTag.className = 'tag tag-pages';
+            pagesTag.textContent = `${pages} 页`;
+            this.fileTags.appendChild(pagesTag);
         }
     }
     
-    async loadTextPreview(url) {
-        try {
-            const response = await fetch(url);
-            const text = await response.text();
-            this.textViewer.textContent = text;
-            this.textPreview.style.display = 'block';
-        } catch (error) {
-            console.error('加载文本预览失败:', error);
-            this.noPreview.style.display = 'block';
+    showPreview(fileInfo) {
+        if (!this.previewContainer) return;
+        
+        // 清空预览容器
+        this.previewContainer.innerHTML = '';
+        
+        // 获取文件类型信息，支持两种数据结构
+        const category = fileInfo.file_type?.category || fileInfo.category;
+        
+        if (!category) {
+            console.warn('文件类型信息缺失，无法显示预览:', fileInfo);
+            return;
+        }
+        
+        if (category === 'document') {
+            // PDF预览
+            const iframe = document.createElement('iframe');
+            iframe.src = `/api/preview/${fileInfo.file_id}`;
+            iframe.style.width = '100%';
+            iframe.style.height = '500px';
+            iframe.style.border = 'none';
+            this.previewContainer.appendChild(iframe);
+            
+            // 显示页面范围选项
+            if (this.pageRangeOptions) {
+                this.pageRangeOptions.classList.remove('hidden');
+            }
+        } else if (category === 'image') {
+            // 图片预览
+            const img = document.createElement('img');
+            img.src = `/api/preview/${fileInfo.file_id}`;
+            img.alt = fileInfo.filename;
+            this.previewContainer.appendChild(img);
+            
+            // 隐藏页面范围选项
+            if (this.pageRangeOptions) {
+                this.pageRangeOptions.classList.add('hidden');
+            }
+        } else {
+            // 其他文件类型显示占位符
+            const placeholder = document.createElement('div');
+            placeholder.className = 'preview-placeholder';
+            placeholder.innerHTML = `
+                <i class="fas fa-eye-slash"></i>
+                <p>此文件类型不支持预览</p>
+            `;
+            this.previewContainer.appendChild(placeholder);
+            
+            // 隐藏页面范围选项
+            if (this.pageRangeOptions) {
+                this.pageRangeOptions.classList.add('hidden');
+            }
         }
     }
     
+    // 打印机管理
     async loadPrinters() {
         try {
             const response = await fetch('/api/printers');
-            const result = await response.json();
+            const data = await response.json();
             
-            this.printerSelect.innerHTML = '';
-            
-            if (result.printers && result.printers.length > 0) {
-                result.printers.forEach(printer => {
+            if (data.success && this.printerSelect) {
+                this.printerSelect.innerHTML = '';
+                
+                if (!data.printers || data.printers.length === 0) {
                     const option = document.createElement('option');
-                    option.value = printer.name;
-                    option.textContent = printer.description || printer.name || printer.state;
+                    option.value = '';
+                    option.textContent = '未找到可用打印机';
                     this.printerSelect.appendChild(option);
-                });
+                } else {
+                    data.printers.forEach(printer => {
+                        const option = document.createElement('option');
+                        option.value = printer.name;
+                        option.textContent = printer.name;
+                        if (printer.is_default) {
+                            option.selected = true;
+                        }
+                        this.printerSelect.appendChild(option);
+                    });
+                }
             } else {
-                const option = document.createElement('option');
-                option.textContent = '没有可用的打印机';
-                option.disabled = true;
-                this.printerSelect.appendChild(option);
+                // 处理错误情况
+                if (this.printerSelect) {
+                    this.printerSelect.innerHTML = '';
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = data.error || '加载打印机失败';
+                    this.printerSelect.appendChild(option);
+                }
             }
         } catch (error) {
             console.error('加载打印机失败:', error);
-            this.printerSelect.innerHTML = '<option disabled>加载失败</option>';
+            if (this.printerSelect) {
+                this.printerSelect.innerHTML = '';
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = '网络错误，无法加载打印机';
+                this.printerSelect.appendChild(option);
+            }
         }
     }
     
+    // 打印设置
     increaseCopies() {
-        const current = parseInt(this.copies.value);
-        if (current < 5) {
-            this.copies.value = current + 1;
+        if (this.copiesInput) {
+            const current = parseInt(this.copiesInput.value) || 1;
+            if (current < 99) {
+                this.copiesInput.value = current + 1;
+            }
         }
     }
     
     decreaseCopies() {
-        const current = parseInt(this.copies.value);
-        if (current > 1) {
-            this.copies.value = current - 1;
+        if (this.copiesInput) {
+            const current = parseInt(this.copiesInput.value) || 1;
+            if (current > 1) {
+                this.copiesInput.value = current - 1;
+            }
         }
     }
     
+    handlePageRangeTypeChange() {
+        const selectedType = document.querySelector('input[name="pageRange"]:checked')?.value;
+        
+        if (this.pageRangeInputs) {
+            if (selectedType === 'range') {
+                this.pageRangeInputs.classList.remove('hidden');
+            } else {
+                this.pageRangeInputs.classList.add('hidden');
+            }
+        }
+    }
+    
+    // 打印功能
     async startPrint() {
         if (!this.currentFileId) {
             this.showError('请先上传文件');
             return;
         }
         
+        // 收集打印设置
         const printSettings = {
             file_id: this.currentFileId,
-            printer: this.printerSelect.value,
-            paper_size: this.paperSize.value,
-            copies: parseInt(this.copies.value),
-            duplex: this.duplex.checked
+            printer: this.printerSelect?.value || '',
+            paper_size: this.paperSize?.value || 'A4',
+            copies: parseInt(this.copiesInput?.value) || 1,
+            duplex: this.duplexToggle?.checked || false
         };
         
-        this.printBtn.disabled = true;
-        this.printBtn.innerHTML = '<i class=\"fas fa-spinner fa-spin\"></i> 提交中...';
+        // 处理页面范围设置
+        const selectedRangeType = document.querySelector('input[name="pageRange"]:checked')?.value;
+        if (selectedRangeType === 'range') {
+            const startPage = parseInt(this.pageStart?.value);
+            const endPage = parseInt(this.pageEnd?.value);
+            
+            if (!startPage || !endPage || startPage < 1 || endPage < startPage) {
+                this.showError('请输入有效的页面范围');
+                return;
+            }
+            
+            printSettings.page_ranges = `${startPage}-${endPage}`;
+        }
+        
+        // 验证打印机
+        if (!printSettings.printer) {
+            this.showError('请选择打印机');
+            return;
+        }
         
         try {
+            // 禁用打印按钮
+            if (this.printBtn) {
+                this.printBtn.disabled = true;
+                this.printBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 正在打印...';
+            }
+            
             const response = await fetch('/api/print', {
                 method: 'POST',
                 headers: {
@@ -370,149 +599,226 @@ class PrintApp {
             
             if (result.success) {
                 this.currentJobId = result.job_id;
-                this.showPrintStatus();
-                this.updateStep(4);
+                this.nextStep(); // 进入状态步骤
                 this.startStatusCheck();
             } else {
-                this.showError(result.error || '打印失败');
-                this.resetPrintButton();
+                throw new Error(result.error || '打印失败');
             }
         } catch (error) {
-            this.showError('网络错误，请重试');
-            this.resetPrintButton();
+            this.showError(error.message);
+        } finally {
+            // 恢复打印按钮
+            if (this.printBtn) {
+                this.printBtn.disabled = false;
+                this.printBtn.innerHTML = '<i class="fas fa-print"></i> 开始打印';
+            }
         }
     }
     
-    resetPrintButton() {
-        this.printBtn.disabled = false;
-        this.printBtn.innerHTML = '<i class=\"fas fa-print\"></i> 开始打印';
-    }
-    
-    showPrintStatus() {
-        this.printSettings.style.display = 'none';
-        this.printStatus.style.display = 'block';
-        this.printStatus.classList.add('fade-in');
-        
-        this.statusIcon.className = 'status-icon processing';
-        this.statusIcon.innerHTML = '<i class=\"fas fa-spinner fa-spin\"></i>';
-        this.statusTitle.textContent = '正在打印...';
-        this.statusMessage.textContent = '请稍候，文档正在处理中';
-    }
-    
+    // 状态检查
     async startStatusCheck() {
-        if (!this.currentJobId) return;
+        if (!this.currentJobId) {
+            console.error('currentJobId 为空，无法开始状态检查');
+            return;
+        }
+        
+        // 显示处理中状态
+        this.updatePrintStatus({
+            status: { state: 'processing', message: '正在处理打印任务...' }
+        });
         
         this.statusCheckInterval = setInterval(async () => {
             try {
                 const response = await fetch(`/api/status/${this.currentJobId}`);
                 const result = await response.json();
                 
-                this.updatePrintStatus(result.status);
-                
-                // 如果任务完成或失败，停止检查
-                if (['completed', 'canceled', 'aborted', 'error'].includes(result.status.state)) {
-                    clearInterval(this.statusCheckInterval);
+                // 处理实际的 API 响应格式
+                if (result.status) {
+                    this.updatePrintStatus(result);
+                    
+                    // 检查状态是否完成或失败
+                    const state = result.status.state;
+                    if (state === 'completed' || state === 'failed' || state === 'error') {
+                        clearInterval(this.statusCheckInterval);
+                        this.statusCheckInterval = null;
+                    }
+                } else {
                 }
             } catch (error) {
-                console.error('状态检查失败:', error);
+                // 出错时停止轮询
+                clearInterval(this.statusCheckInterval);
+                this.statusCheckInterval = null;
             }
         }, 2000);
     }
     
-    updatePrintStatus(status) {
-        switch (status.state) {
-            case 'pending':
-                this.statusIcon.className = 'status-icon processing';
-                this.statusIcon.innerHTML = '<i class=\"fas fa-clock\"></i>';
-                this.statusTitle.textContent = '排队中...';
-                this.statusMessage.textContent = '等待打印机空闲';
-                break;
-                
+    updatePrintStatus(statusData) {
+        if (!this.statusContainer) return;
+        
+        // 处理实际的 API 响应格式: { status: { state: "completed", message: "..." } }
+        const status = statusData.status || statusData;
+        const state = status.state || status.status;
+        const message = status.message || '';
+        
+        // 创建状态显示内容
+        let statusHTML = '';
+        
+        switch (state) {
             case 'processing':
-                this.statusIcon.className = 'status-icon processing';
-                this.statusIcon.innerHTML = '<i class=\"fas fa-spinner fa-spin\"></i>';
-                this.statusTitle.textContent = '正在打印...';
-                this.statusMessage.textContent = `已打印 ${status.pages || 0} 页`;
+            case 'pending':
+                statusHTML = `
+                    <div class="status-display">
+                        <div class="status-icon processing">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </div>
+                        <div class="status-info">
+                            <h3 class="status-title">正在打印</h3>
+                            <p class="status-message">${message || '正在处理您的打印任务...'}</p>
+                        </div>
+                    </div>
+                `;
                 break;
                 
             case 'completed':
-                this.statusIcon.className = 'status-icon success';
-                this.statusIcon.innerHTML = '<i class=\"fas fa-check-circle\"></i>';
-                this.statusTitle.textContent = '打印完成！';
-                this.statusMessage.textContent = '您的文档已成功打印';
-                this.newPrintBtn.style.display = 'inline-flex';
+                statusHTML = `
+                    <div class="status-display">
+                        <div class="status-icon success">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="status-info">
+                            <h3 class="status-title">打印完成</h3>
+                            <p class="status-message">${message || '您的文档已成功发送到打印机'}</p>
+                            <div class="status-details">
+                                <div class="detail-item">
+                                    <span class="label">完成时间:</span>
+                                    <span class="value">${new Date().toLocaleString()}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                // 显示"打印其他文件"按钮
+                if (this.newFileBtn) {
+                    this.newFileBtn.style.display = 'inline-flex';
+                }
                 break;
                 
-            case 'canceled':
-            case 'aborted':
-                this.statusIcon.className = 'status-icon error';
-                this.statusIcon.innerHTML = '<i class=\"fas fa-times-circle\"></i>';
-                this.statusTitle.textContent = '打印已取消';
-                this.statusMessage.textContent = status.message || '打印任务被取消';
-                this.newPrintBtn.style.display = 'inline-flex';
-                break;
-                
+            case 'failed':
             case 'error':
-                this.statusIcon.className = 'status-icon error';
-                this.statusIcon.innerHTML = '<i class=\"fas fa-exclamation-circle\"></i>';
-                this.statusTitle.textContent = '打印失败';
-                this.statusMessage.textContent = status.message || '打印过程中出现错误';
-                this.newPrintBtn.style.display = 'inline-flex';
+                statusHTML = `
+                    <div class="status-display">
+                        <div class="status-icon error">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div class="status-info">
+                            <h3 class="status-title">打印失败</h3>
+                            <p class="status-message">${message || '打印过程中出现错误'}</p>
+                            <div class="status-actions">
+                                <button class="btn btn-primary" onclick="app.goToStep(3)">
+                                    <i class="fas fa-redo"></i>
+                                    重新打印
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                break;
+                
+            default:
+                statusHTML = `
+                    <div class="status-display">
+                        <div class="status-icon processing">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="status-info">
+                            <h3 class="status-title">状态未知</h3>
+                            <p class="status-message">${message || '正在获取打印状态...'}</p>
+                        </div>
+                    </div>
+                `;
                 break;
         }
+        
+        this.statusContainer.innerHTML = statusHTML;
     }
     
+    // 重置功能
     resetToUpload() {
-        // 清理状态
+        // 重置状态
         this.currentFileId = null;
         this.currentJobId = null;
+        this.currentStep = 1;
+        
+        // 清除状态检查
         if (this.statusCheckInterval) {
             clearInterval(this.statusCheckInterval);
+            this.statusCheckInterval = null;
         }
         
-        // 重置界面
-        this.previewSection.style.display = 'none';
-        this.printSettings.style.display = 'none';
-        this.printStatus.style.display = 'none';
-        this.newPrintBtn.style.display = 'none';
+        // 重置文件输入
+        if (this.fileInput) {
+            this.fileInput.value = '';
+        }
         
-        // 重置表单
-        this.fileInput.value = '';
-        this.copies.value = '1';
-        this.duplex.checked = false;
-        this.paperSize.value = 'A4';
-        this.resetPrintButton();
+        // 隐藏文件信息
+        if (this.fileInfoCard) {
+            this.fileInfoCard.classList.add('hidden');
+        }
         
-        // 重置步骤
-        this.updateStep(1);
+        // 清空预览
+        if (this.previewContainer) {
+            this.previewContainer.innerHTML = '';
+        }
+        
+        // 隐藏页面范围选项
+        if (this.pageRangeOptions) {
+            this.pageRangeOptions.classList.add('hidden');
+        }
+        
+        // 重置打印设置
+        if (this.copiesInput) {
+            this.copiesInput.value = '1';
+        }
+        if (this.duplexToggle) {
+            this.duplexToggle.checked = false;
+        }
+        
+        // 重置页面范围
+        const allPagesRadio = document.querySelector('input[name="pageRange"][value="all"]');
+        if (allPagesRadio) {
+            allPagesRadio.checked = true;
+        }
+        if (this.pageRangeInputs) {
+            this.pageRangeInputs.classList.add('hidden');
+        }
+        if (this.pageStart) {
+            this.pageStart.value = '';
+        }
+        if (this.pageEnd) {
+            this.pageEnd.value = '';
+        }
+        
+        // 更新导航
+        this.updateNavigation();
     }
     
-    updateStep(activeStep) {
-        Object.keys(this.steps).forEach(step => {
-            const stepElement = this.steps[step];
-            const stepNumber = parseInt(step);
-            
-            if (stepNumber < activeStep) {
-                stepElement.classList.add('completed');
-                stepElement.classList.remove('active');
-            } else if (stepNumber === activeStep) {
-                stepElement.classList.add('active');
-                stepElement.classList.remove('completed');
-            } else {
-                stepElement.classList.remove('active', 'completed');
-            }
-        });
-    }
-    
+    // 错误处理
     showError(message) {
-        this.errorMessage.textContent = message;
-        this.errorModal.style.display = 'flex';
+        if (this.errorMessage) {
+            this.errorMessage.textContent = message;
+        }
+        if (this.errorModal) {
+            this.errorModal.classList.remove('hidden');
+        }
     }
     
     hideError() {
-        this.errorModal.style.display = 'none';
+        if (this.errorModal) {
+            this.errorModal.classList.add('hidden');
+        }
     }
     
+    // 工具函数
     formatFileSize(bytes) {
         if (bytes === 0) return '0 Bytes';
         
@@ -524,7 +830,20 @@ class PrintApp {
     }
 }
 
+// 全局函数（用于HTML onclick事件）
+function nextStep() {
+    if (window.app) {
+        window.app.nextStep();
+    }
+}
+
+function prevStep() {
+    if (window.app) {
+        window.app.prevStep();
+    }
+}
+
 // 初始化应用
 document.addEventListener('DOMContentLoaded', () => {
-    new PrintApp();
+    window.app = new PrintApp();
 });
